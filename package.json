@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-persian-vazirmatn",
-  "version": "1.0.1",
-  "description": "Persian Vazirmatn typography (Persian-only unicode-range) with Claude-style English font preservation & LaTeX / Computer Modern math protection for DeepSeek Harness (DSH)",
+  "version": "1.1.0",
+  "description": "Yekan Bakh 2 Pro Persian typography, robust RTL detection, Claude-style English font preservation and native LaTeX/KaTeX protection for DSH",
   "main": "lib/index.js",
   "type": "module",
   "icon": "assets/icon.svg",
@@ -15,6 +15,7 @@
     "lib",
     "assets",
     "fonts",
+    "FontLicense.txt",
     "cordis.patch.yml",
     "README.md",
     "LICENSE",

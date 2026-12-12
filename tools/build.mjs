@@ -5,28 +5,43 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
+const fontsDir = path.join(rootDir, 'fonts');
 
-const fontPath = path.join(rootDir, 'fonts', 'Vazirmatn[wght].woff2');
-if (!fs.existsSync(fontPath)) {
-  console.error(`Font file not found: ${fontPath}`);
+// Yekan Bakh 2 Pro static WOFF2 weights (Thin..ExtraBlack).
+// Each @font-face is restricted with the Persian/Arabic unicode-range so
+// Latin text keeps the DSH/Claude font stacks untouched.
+const WEIGHTS = [
+  { file: 'YekanBakh-Thin.woff2', weight: 100 },
+  { file: 'YekanBakh-Light.woff2', weight: 300 },
+  { file: 'YekanBakh-Regular.woff2', weight: 400 },
+  { file: 'YekanBakh-SemiBold.woff2', weight: 600 },
+  { file: 'YekanBakh-Bold.woff2', weight: 700 },
+  { file: 'YekanBakh-ExtraBold.woff2', weight: 800 },
+  { file: 'YekanBakh-Black.woff2', weight: 900 },
+  { file: 'YekanBakh-ExtraBlack.woff2', weight: 950 },
+];
+
+const missing = WEIGHTS.filter((w) => !fs.existsSync(path.join(fontsDir, w.file)));
+if (missing.length) {
+  console.error(`Missing font file(s): ${missing.map((w) => w.file).join(', ')}`);
   process.exit(1);
 }
 
-const fontBase64 = fs.readFileSync(fontPath).toString('base64');
-console.log(`Read Vazirmatn variable font (${Math.round(fontBase64.length / 1024)} KB base64)`);
-
-const cssRules = `
-/* --- Vazirmatn Persian-Only Font Face --- */
-@font-face {
-  font-family: 'Vazirmatn-DSH-Persian';
-  src: url('data:font/woff2;base64,${fontBase64}') format('woff2 supports variations'),
-       url('data:font/woff2;base64,${fontBase64}') format('woff2');
-  font-weight: 100 900;
+const fontFaces = WEIGHTS.map((w) => {
+  const base64 = fs.readFileSync(path.join(fontsDir, w.file)).toString('base64');
+  return `@font-face {
+  font-family: 'YekanBakh-DSH-Persian';
+  src: url('data:font/woff2;base64,${base64}') format('woff2');
+  font-weight: ${w.weight};
   font-style: normal;
   font-display: swap;
-  /* Strictly Persian and Arabic script characters + Zero-Width Non-Joiner */
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-089F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
-}
+}`;
+}).join('\n\n');
+
+const cssRules = `
+/* --- Yekan Bakh 2 Pro Persian-Only Font Faces (static weights) --- */
+${fontFaces}
 
 /* Override all DSH and theme font variables with high specificity */
 :root,
@@ -35,37 +50,37 @@ body,
 body[data-dsh-claude-style],
 body[data-dsh-claude-style][data-dsh-claude-typeface],
 body[data-dsh-claude-style][data-dsh-claude-typeface="claude"] {
-  --dsw-font-family: 'Vazirmatn-DSH-Persian', "Anthropic Sans Web Text", "Claude Style Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
-  --dsh-claude-font-serif: 'Vazirmatn-DSH-Persian', "Anthropic Serif Web Text", "Claude Style Noto Serif", Georgia, serif !important;
-  --dsh-claude-font-prose: 'Vazirmatn-DSH-Persian', "Anthropic Serif Web Text", "Claude Style Noto Serif", Georgia, serif !important;
-  --dsh-claude-font-code: 'Vazirmatn-DSH-Persian', "Anthropic Mono Web", "JetBrains Mono", Consolas, monospace !important;
-  --ds-font-family-code: 'Vazirmatn-DSH-Persian', "Anthropic Mono Web", "JetBrains Mono", Consolas, monospace !important;
-  --dsh-claude-font-brand: 'Vazirmatn-DSH-Persian', "Anthropic Serif Web Text", Georgia, serif !important;
+  --dsw-font-family: 'YekanBakh-DSH-Persian', "Anthropic Sans Web Text", "Claude Style Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  --dsh-claude-font-serif: 'YekanBakh-DSH-Persian', "Anthropic Serif Web Text", "Claude Style Noto Serif", Georgia, serif !important;
+  --dsh-claude-font-prose: 'YekanBakh-DSH-Persian', "Anthropic Serif Web Text", "Claude Style Noto Serif", Georgia, serif !important;
+  --dsh-claude-font-code: 'YekanBakh-DSH-Persian', "Anthropic Mono Web", "JetBrains Mono", Consolas, monospace !important;
+  --ds-font-family-code: 'YekanBakh-DSH-Persian', "Anthropic Mono Web", "JetBrains Mono", Consolas, monospace !important;
+  --dsh-claude-font-brand: 'YekanBakh-DSH-Persian', "Anthropic Serif Web Text", Georgia, serif !important;
 }
 
 /* Direct targeted override on ALL AI chat response and transcript elements, EXCLUDING KaTeX and Math */
 [class*="_markdown_"] :is(p, li, blockquote, div):not(.katex):not(.katex *):not([class*="katex"]),
 [data-component="chat-message"] :is(p, li, blockquote, div):not(.katex):not(.katex *):not([class*="katex"]),
 .markdown-body :is(p, li, blockquote, div):not(.katex):not(.katex *):not([class*="katex"]) {
-  font-family: 'Vazirmatn-DSH-Persian', var(--dsw-font-family), system-ui, sans-serif !important;
+  font-family: 'YekanBakh-DSH-Persian', var(--dsw-font-family), system-ui, sans-serif !important;
 }
 
 /* UI text, inputs, buttons, menus */
 body, input, textarea, select, button {
-  font-family: 'Vazirmatn-DSH-Persian', var(--dsw-font-family), system-ui, sans-serif !important;
+  font-family: 'YekanBakh-DSH-Persian', var(--dsw-font-family), system-ui, sans-serif !important;
 }
 
 /* Headings */
 h1, h2, h3, h4, h5, h6,
 [class*="_markdown_"] :where(h1,h2,h3,h4,h5,h6),
 .markdown-body :where(h1,h2,h3,h4,h5,h6) {
-  font-family: 'Vazirmatn-DSH-Persian', var(--dsh-claude-font-serif, var(--dsw-font-family, system-ui, sans-serif)) !important;
+  font-family: 'YekanBakh-DSH-Persian', var(--dsh-claude-font-serif, var(--dsw-font-family, system-ui, sans-serif)) !important;
 }
 
-/* Code blocks: JetBrains Mono for English, Vazirmatn for Persian comments */
+/* Code blocks: JetBrains Mono for English, Yekan Bakh for Persian comments */
 pre, code, kbd, samp, .cm-editor, .monaco-editor, [data-code-block],
 [class*="_markdown_"] pre, [class*="_markdown_"] code:not(.katex *) {
-  font-family: 'Vazirmatn-DSH-Persian', var(--ds-font-family-code, "JetBrains Mono", Consolas, monospace) !important;
+  font-family: 'YekanBakh-DSH-Persian', var(--ds-font-family-code, "JetBrains Mono", Consolas, monospace) !important;
   direction: ltr !important;
   text-align: left !important;
 }
@@ -89,14 +104,15 @@ pre, code, kbd, samp, .cm-editor, .monaco-editor, [data-code-block],
 /* Refined Persian paragraph spacing */
 :is(p, li, blockquote, div):lang(fa),
 [dir="rtl"] {
-  line-height: 1.8 !important;
+  line-height: 1.9 !important;
 }
 `;
 
-const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Vazirmatn Typography & Native KaTeX Math
+const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography & Native KaTeX Math
 (function() {
   'use strict';
   var STYLE_ID = 'dsh-persian-vazirmatn-styles';
+  var MARK_ATTR = 'data-dsh-fa-dir';
   var CSS = ${JSON.stringify(cssRules)};
 
   function injectStyles() {
@@ -117,28 +133,108 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Vazirmatn Typography 
     if (el) el.remove();
   }
 
+  // Strong RTL: Persian/Arabic letters. Strong LTR: Latin letters.
+  var RTL_RE = /[\\u0600-\\u06FF\\u0750-\\u077F\\u0870-\\u089F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]/;
+  var LTR_RE = /[A-Za-z\\u00C0-\\u00FF\\u0370-\\u04FF]/;
+
+  function countMatches(re, text) {
+    var m = text.match(new RegExp(re.source, 'g'));
+    return m ? m.length : 0;
+  }
+
+  // Decide direction by the majority of strong characters in the WHOLE text.
+  // This keeps RTL correct when a mostly-Persian paragraph/list item starts
+  // with a marker ("- ", "1.", "•"), digits, or a single English word.
+  function isPersianMajority(text) {
+    var rtl = countMatches(RTL_RE, text);
+    if (rtl === 0) return false;
+    var ltr = countMatches(LTR_RE, text);
+    return rtl > ltr;
+  }
+
+  function isNativeDir(n) {
+    var d = n.getAttribute('dir');
+    return d === 'rtl' || d === 'ltr' || d === 'auto';
+  }
+
+  function hasCodeOrMath(n) {
+    return !!n.querySelector('pre, code, .katex, .katex-display, math, textarea, input, select');
+  }
+
   function autoDetectPersianDir() {
-    var selector = '[class*="_markdown_"] p, [data-component="chat-message"] p, .markdown-body p';
-    var nodes = document.querySelectorAll(selector);
-    var persianRegex = /[\\u0600-\\u06FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]/;
+    // Chat prose: paragraphs, list items, headings, quotes, table cells.
+    var proseSel = '[class*="_markdown_"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th), [data-component="chat-message"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th), .markdown-body :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th)';
+    var nodes = document.querySelectorAll(proseSel);
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
-      if (!n.getAttribute('dir')) {
-        var text = (n.textContent || '').trim();
-        if (persianRegex.test(text.slice(0, 50))) {
-          n.setAttribute('dir', 'rtl');
-        }
+      if (isNativeDir(n) || n.hasAttribute(MARK_ATTR)) continue;
+      if (hasCodeOrMath(n)) continue;
+      var text = (n.textContent || '').trim();
+      if (!text) continue;
+      if (isPersianMajority(text)) {
+        n.setAttribute('dir', 'rtl');
+        n.setAttribute(MARK_ATTR, '1');
+      }
+    }
+
+    // Whole chat-message containers: if mostly Persian, mark the container
+    // so inherited alignment is RTL even for bare text nodes / nested divs.
+    var msgSel = '[data-component="chat-message"]';
+    var msgs = document.querySelectorAll(msgSel);
+    for (var j = 0; j < msgs.length; j++) {
+      var m = msgs[j];
+      if (m.hasAttribute(MARK_ATTR)) continue;
+      var mtext = (m.textContent || '').trim();
+      if (!mtext) continue;
+      if (isPersianMajority(mtext)) {
+        m.setAttribute(MARK_ATTR, '1');
+        if (m.getAttribute('dir') !== 'rtl') m.setAttribute('dir', 'rtl');
+      }
+    }
+
+    // UI surfaces: dialogs, popovers, menus, option buttons, form labels.
+    var uiSel = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-slot], dialog, button, label, [role="option"], [role="radio"], [role="checkbox"]';
+    var uiNodes = document.querySelectorAll(uiSel);
+    for (var k = 0; k < uiNodes.length; k++) {
+      var u = uiNodes[k];
+      if (u.hasAttribute(MARK_ATTR)) continue;
+      if (isNativeDir(u)) continue;
+      var utext = (u.textContent || '').trim();
+      if (!utext || utext.length < 2) continue;
+      if (isPersianMajority(utext)) {
+        u.setAttribute('dir', 'rtl');
+        u.setAttribute(MARK_ATTR, '1');
       }
     }
   }
 
+  function clearMarkedDirs() {
+    var marked = document.querySelectorAll('[' + MARK_ATTR + ']');
+    for (var i = 0; i < marked.length; i++) {
+      marked[i].removeAttribute(MARK_ATTR);
+      if (marked[i].getAttribute('dir') === 'rtl') marked[i].removeAttribute('dir');
+    }
+  }
+
   var observer = null;
+  var scheduled = false;
+  function scheduleDetect() {
+    if (scheduled) return;
+    scheduled = true;
+    var run = function() {
+      scheduled = false;
+      try { autoDetectPersianDir(); } catch (e) {}
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 50);
+  }
+
   function startObserver() {
     if (observer || typeof MutationObserver === 'undefined') return;
     observer = new MutationObserver(function() {
-      autoDetectPersianDir();
+      scheduleDetect();
     });
-    observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+    observer.observe(document.body || document.documentElement, { childList: true, subtree: true, characterData: true });
   }
 
   function stopObserver() {
@@ -171,6 +267,7 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Vazirmatn Typography 
             return function() {
               removeStyles();
               stopObserver();
+              clearMarkedDirs();
             };
           }, 'persian-vazirmatn.cleanup');
         }
@@ -201,7 +298,7 @@ export const name = 'persianVazirmatn';
 
 export function apply(ctx) {
   if (ctx.logger) {
-    ctx.logger('persian-vazirmatn').info('Persian Vazirmatn font & native KaTeX math initialized');
+    ctx.logger('persian-vazirmatn').info('Persian Yekan Bakh font & native KaTeX math initialized');
   }
 }
 `;

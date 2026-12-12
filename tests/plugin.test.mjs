@@ -11,7 +11,7 @@ const rootDir = path.resolve(__dirname, '..');
 test('package.json metadata and dsh config', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-plugin-persian-vazirmatn');
-  assert.equal(pkg.version, '1.0.1');
+  assert.equal(pkg.version, '1.1.0');
   assert.ok(pkg.exports['.']);
   assert.ok(pkg.exports['./client']);
   assert.ok(pkg.dsh.bundle.patch);
@@ -39,11 +39,40 @@ test('Host entrypoint lib/index.js exports name and apply', async () => {
 
 test('Client script contains unicode-range and native KaTeX preservation', () => {
   const client = fs.readFileSync(path.join(rootDir, 'lib', 'client.js'), 'utf8');
-  assert.ok(client.includes('Vazirmatn-DSH-Persian'), 'declares Vazirmatn-DSH-Persian font');
+  assert.ok(client.includes('YekanBakh-DSH-Persian'), 'declares YekanBakh-DSH-Persian font');
+  assert.ok(!client.includes('Vazirmatn-DSH-Persian'), 'Vazirmatn font face is gone');
   assert.ok(client.includes('unicode-range'), 'uses unicode-range');
   assert.ok(client.includes('U+0600-06FF'), 'covers Arabic/Persian unicode range');
   assert.ok(client.includes('U+200C'), 'covers Zero-Width Non-Joiner (ZWNJ)');
   assert.ok(client.includes('.katex'), 'protects .katex class');
   assert.ok(client.includes(':not(.katex)'), 'excludes .katex from generic font overrides');
   assert.ok(client.includes('direction: ltr !important'), 'forces LTR on math formulas');
+});
+
+test('RTL detection uses whole-text Persian majority and covers li/headings/UI', () => {
+  const client = fs.readFileSync(path.join(rootDir, 'lib', 'client.js'), 'utf8');
+
+  // Majority-of-strong-characters heuristic mirrors the runtime logic.
+  const RTL_RE = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
+  const LTR_RE = /[A-Za-z\u00C0-\u00FF\u0370-\u04FF]/g;
+  const isFa = (t) => {
+    const rtl = (t.match(RTL_RE) || []).length;
+    const ltr = (t.match(LTR_RE) || []).length;
+    return rtl > 0 && rtl > ltr;
+  };
+
+  assert.equal(isFa('- مورد اول این یک آیتم لیست است'), true, 'dash list item');
+  assert.equal(isFa('1. مورد یک در این لیست'), true, 'numbered list item');
+  assert.equal(isFa('2. مورد دو در این لیست'), true, 'numbered list item 2');
+  assert.equal(isFa('Hello این متن بیشتر فارسی است و باید راست‌چین شود'), true, 'starts with English word');
+  assert.equal(isFa('This is an English only paragraph'), false, 'pure English stays LTR');
+  assert.equal(isFa(''), false, 'empty text');
+
+  // Runtime covers list items, headings, chat containers and UI surfaces.
+  assert.ok(client.includes('querySelectorAll(proseSel)'), 'prose scan present');
+  assert.ok(client.includes('li'), 'includes li selector');
+  assert.ok(client.includes('isPersianMajority'), 'uses majority heuristic');
+  assert.ok(!client.includes('slice(0, 50)'), 'no first-50-chars shortcut');
+  assert.ok(client.includes('role="dialog"'), 'covers dialogs/UI options');
+  assert.ok(client.includes('data-dsh-fa-dir'), 'marks plugin-applied dirs for cleanup');
 });
