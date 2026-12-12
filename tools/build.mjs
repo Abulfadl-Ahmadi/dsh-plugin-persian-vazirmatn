@@ -154,8 +154,27 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
     return rtl > ltr;
   }
 
-  function hasCodeOrMath(n) {
-    return !!n.querySelector('pre, code, .katex, .katex-display, math, textarea, input, select');
+  function hasBlockCodeOrMath(n) {
+    return !!n.querySelector('pre, .katex, .katex-display, math, [data-code-block], textarea, input, select');
+  }
+
+  // Inline code must not make its entire Persian paragraph LTR. Count prose
+  // while omitting inline-code and math text, then keep those inline tokens LTR.
+  function proseText(n) {
+    var clone = n.cloneNode(true);
+    var excluded = clone.querySelectorAll('code, .katex, .katex-display, math');
+    for (var i = 0; i < excluded.length; i++) excluded[i].remove();
+    return (clone.textContent || '').trim();
+  }
+
+  function isolateInlineCode(n) {
+    var codes = n.querySelectorAll('code');
+    for (var i = 0; i < codes.length; i++) {
+      codes[i].setAttribute('dir', 'ltr');
+      codes[i].style.setProperty('direction', 'ltr', 'important');
+      codes[i].style.setProperty('unicode-bidi', 'isolate', 'important');
+      codes[i].style.setProperty('text-align', 'left', 'important');
+    }
   }
 
   function restoreMarkedDir(n) {
@@ -191,12 +210,13 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
       if (!n.closest('[class*="_markdown_"], .markdown-body')) continue;
-      if (n.closest('pre, code, .katex, .katex-display, math, [data-code-block]')) continue;
-      if (hasCodeOrMath(n)) continue;
+      if (n.closest('pre, .katex, .katex-display, math, [data-code-block]')) continue;
+      if (hasBlockCodeOrMath(n)) continue;
       // Markdown blocks are the chat transcript surface in DSH. Do not mark
       // message/card containers; only mark individual text blocks so the app
       // shell, general UI, dialogs, settings and composer keep native layout.
-      applyAutoDir(n, (n.textContent || '').trim());
+      applyAutoDir(n, proseText(n));
+      if (n.getAttribute(MARK_ATTR) !== null) isolateInlineCode(n);
     }
 
     // Scope question card choices conservatively by rendered tool/question card
@@ -206,8 +226,9 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
       var choices = questionRoots[r].querySelectorAll('label, button, [role="option"], [role="radio"], [role="checkbox"]');
       for (var j = 0; j < choices.length; j++) {
         var q = choices[j];
-        if (hasCodeOrMath(q)) continue;
-        applyAutoDir(q, (q.textContent || '').trim());
+        if (hasBlockCodeOrMath(q)) continue;
+        applyAutoDir(q, proseText(q));
+        if (q.getAttribute(MARK_ATTR) !== null) isolateInlineCode(q);
       }
     }
   }

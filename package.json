@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-persian-vazirmatn",
-  "version": "1.1.3",
-  "description": "Yekan Bakh 2 Pro Persian typography, markdown-block RTL alignment, Claude-style English font preservation and native LaTeX/KaTeX protection for DSH",
+  "version": "1.1.4",
+  "description": "Yekan Bakh 2 Pro Persian typography, markdown RTL alignment with inline-code isolation, and native LaTeX/KaTeX protection for DSH",
   "main": "lib/index.js",
   "type": "module",
   "icon": "assets/icon.svg",

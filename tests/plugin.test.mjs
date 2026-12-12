@@ -11,7 +11,7 @@ const rootDir = path.resolve(__dirname, '..');
 test('package.json metadata and dsh config', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-plugin-persian-vazirmatn');
-  assert.equal(pkg.version, '1.1.3');
+  assert.equal(pkg.version, '1.1.4');
   assert.ok(pkg.exports['.']);
   assert.ok(pkg.exports['./client']);
   assert.ok(pkg.dsh.bundle.patch);
@@ -72,6 +72,9 @@ test('RTL detection stays scoped to chat prose and question choices only', () =>
   assert.ok(client.includes('[class*="_markdown_"]'), 'supports DSH markdown CSS-module nodes');
   assert.ok(client.includes('.markdown-body'), 'supports standard markdown body nodes');
   assert.ok(client.includes('text-align: right !important'), 'explicitly aligns marked Persian prose right');
+  assert.ok(client.includes('function proseText(n)'), 'excludes inline code/math from prose direction counting');
+  assert.ok(client.includes('function isolateInlineCode(n)'), 'keeps inline code isolated LTR');
+  assert.ok(client.includes('hasBlockCodeOrMath'), 'only block code/math excludes surrounding prose');
   assert.ok(client.includes('isPersianMajority'), 'uses whole-text majority heuristic');
   assert.ok(client.includes('ask_user_question'), 'recognizes question-choice tool content');
   assert.ok(!client.includes('if (!flow || flow.closest'), 'does not require guessed assistant wrapper classes');
