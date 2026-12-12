@@ -11,7 +11,7 @@ const rootDir = path.resolve(__dirname, '..');
 test('package.json metadata and dsh config', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-plugin-persian-vazirmatn');
-  assert.equal(pkg.version, '1.1.0');
+  assert.equal(pkg.version, '1.1.1');
   assert.ok(pkg.exports['.']);
   assert.ok(pkg.exports['./client']);
   assert.ok(pkg.dsh.bundle.patch);
@@ -49,7 +49,7 @@ test('Client script contains unicode-range and native KaTeX preservation', () =>
   assert.ok(client.includes('direction: ltr !important'), 'forces LTR on math formulas');
 });
 
-test('RTL detection uses whole-text Persian majority and covers li/headings/UI', () => {
+test('RTL detection stays scoped to chat prose and question choices only', () => {
   const client = fs.readFileSync(path.join(rootDir, 'lib', 'client.js'), 'utf8');
 
   // Majority-of-strong-characters heuristic mirrors the runtime logic.
@@ -68,11 +68,14 @@ test('RTL detection uses whole-text Persian majority and covers li/headings/UI',
   assert.equal(isFa('This is an English only paragraph'), false, 'pure English stays LTR');
   assert.equal(isFa(''), false, 'empty text');
 
-  // Runtime covers list items, headings, chat containers and UI surfaces.
-  assert.ok(client.includes('querySelectorAll(proseSel)'), 'prose scan present');
-  assert.ok(client.includes('li'), 'includes li selector');
-  assert.ok(client.includes('isPersianMajority'), 'uses majority heuristic');
-  assert.ok(!client.includes('slice(0, 50)'), 'no first-50-chars shortcut');
-  assert.ok(client.includes('role="dialog"'), 'covers dialogs/UI options');
-  assert.ok(client.includes('data-dsh-fa-dir'), 'marks plugin-applied dirs for cleanup');
+  // RTL is limited to assistant chat paragraphs and individual choice text.
+  assert.ok(client.includes('[data-component="chat-message"] :is(p, li, h1'), 'targets chat prose');
+  assert.ok(client.includes('[data-component="user-question"]'), 'targets question card choices only');
+  assert.ok(client.includes('applyAutoDir'), 'updates direction when text changes');
+  assert.ok(client.includes('isPersianMajority'), 'uses whole-text majority heuristic');
+  assert.ok(!client.includes('[data-slot]'), 'does not target generic application UI');
+  assert.ok(!client.includes('[role="dialog"]'), 'does not target dialogs');
+  assert.ok(!client.includes('var msgSel'), 'does not set direction on whole chat containers');
+  assert.ok(!client.includes('var uiSel'), 'does not scan generic UI controls');
+  assert.ok(client.includes('data-dsh-fa-dir'), 'marks only plugin-applied direction for cleanup');
 });

@@ -101,9 +101,8 @@ pre, code, kbd, samp, .cm-editor, .monaco-editor, [data-code-block],
   text-align: center !important;
 }
 
-/* Refined Persian paragraph spacing */
-:is(p, li, blockquote, div):lang(fa),
-[dir="rtl"] {
+/* Refined spacing only for Persian chat prose */
+[data-component="chat-message"] :is(p, li, blockquote, h1, h2, h3, h4, h5, h6)[dir="rtl"] {
   line-height: 1.9 !important;
 }
 `;
@@ -161,50 +160,47 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
     return !!n.querySelector('pre, code, .katex, .katex-display, math, textarea, input, select');
   }
 
-  function autoDetectPersianDir() {
-    // Chat prose: paragraphs, list items, headings, quotes, table cells.
-    var proseSel = '[class*="_markdown_"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th), [data-component="chat-message"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th), .markdown-body :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th)';
-    var nodes = document.querySelectorAll(proseSel);
-    for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i];
-      if (isNativeDir(n) || n.hasAttribute(MARK_ATTR)) continue;
-      if (hasCodeOrMath(n)) continue;
-      var text = (n.textContent || '').trim();
-      if (!text) continue;
-      if (isPersianMajority(text)) {
+  function applyAutoDir(n, text) {
+    if (isNativeDir(n)) return;
+    if (!text) {
+      if (n.getAttribute(MARK_ATTR) === '1') {
+        n.removeAttribute(MARK_ATTR);
+        n.removeAttribute('dir');
+      }
+      return;
+    }
+    var rtl = isPersianMajority(text);
+    if (rtl) {
+      if (n.getAttribute('dir') !== 'rtl' || n.getAttribute(MARK_ATTR) !== '1') {
         n.setAttribute('dir', 'rtl');
         n.setAttribute(MARK_ATTR, '1');
       }
+    } else if (n.getAttribute(MARK_ATTR) === '1') {
+      n.removeAttribute(MARK_ATTR);
+      n.removeAttribute('dir');
+    }
+  }
+
+  function autoDetectPersianDir() {
+    // Only assistant chat prose is auto-directed. Leave shell/UI layout,
+    // dialogs, buttons, settings, composer and question cards untouched.
+    var proseSel = '[data-component="chat-message"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th)';
+    var nodes = document.querySelectorAll(proseSel);
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (hasCodeOrMath(n)) continue;
+      applyAutoDir(n, (n.textContent || '').trim());
     }
 
-    // Whole chat-message containers: if mostly Persian, mark the container
-    // so inherited alignment is RTL even for bare text nodes / nested divs.
-    var msgSel = '[data-component="chat-message"]';
-    var msgs = document.querySelectorAll(msgSel);
-    for (var j = 0; j < msgs.length; j++) {
-      var m = msgs[j];
-      if (m.hasAttribute(MARK_ATTR)) continue;
-      var mtext = (m.textContent || '').trim();
-      if (!mtext) continue;
-      if (isPersianMajority(mtext)) {
-        m.setAttribute(MARK_ATTR, '1');
-        if (m.getAttribute('dir') !== 'rtl') m.setAttribute('dir', 'rtl');
-      }
-    }
-
-    // UI surfaces: dialogs, popovers, menus, option buttons, form labels.
-    var uiSel = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-slot], dialog, button, label, [role="option"], [role="radio"], [role="checkbox"]';
-    var uiNodes = document.querySelectorAll(uiSel);
-    for (var k = 0; k < uiNodes.length; k++) {
-      var u = uiNodes[k];
-      if (u.hasAttribute(MARK_ATTR)) continue;
-      if (isNativeDir(u)) continue;
-      var utext = (u.textContent || '').trim();
-      if (!utext || utext.length < 2) continue;
-      if (isPersianMajority(utext)) {
-        u.setAttribute('dir', 'rtl');
-        u.setAttribute(MARK_ATTR, '1');
-      }
+    // DSH asks user questions using a question call card. Only textual choices
+    // inside those cards follow the same rule; the card/container itself and
+    // all other app chrome retain their native direction and alignment.
+    var questionTextSel = '[data-component="user-question"] :is(p, li, label, button, [role="option"], [role="radio"], [role="checkbox"])';
+    var questionNodes = document.querySelectorAll(questionTextSel);
+    for (var j = 0; j < questionNodes.length; j++) {
+      var q = questionNodes[j];
+      if (hasCodeOrMath(q)) continue;
+      applyAutoDir(q, (q.textContent || '').trim());
     }
   }
 
