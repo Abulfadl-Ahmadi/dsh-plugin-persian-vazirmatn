@@ -11,7 +11,7 @@ const rootDir = path.resolve(__dirname, '..');
 test('package.json metadata and dsh config', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-plugin-persian-vazirmatn');
-  assert.equal(pkg.version, '1.1.1');
+  assert.equal(pkg.version, '1.1.2');
   assert.ok(pkg.exports['.']);
   assert.ok(pkg.exports['./client']);
   assert.ok(pkg.dsh.bundle.patch);
@@ -68,14 +68,15 @@ test('RTL detection stays scoped to chat prose and question choices only', () =>
   assert.equal(isFa('This is an English only paragraph'), false, 'pure English stays LTR');
   assert.equal(isFa(''), false, 'empty text');
 
-  // RTL is limited to assistant chat paragraphs and individual choice text.
-  assert.ok(client.includes('[data-component="chat-message"] :is(p, li, h1'), 'targets chat prose');
-  assert.ok(client.includes('[data-component="user-question"]'), 'targets question card choices only');
-  assert.ok(client.includes('applyAutoDir'), 'updates direction when text changes');
+  // RTL alignment is limited to Persian-dominant rendered message text.
+  assert.ok(client.includes('[class*="_markdown_"]'), 'supports DSH markdown CSS-module nodes');
+  assert.ok(client.includes('.markdown-body'), 'supports standard markdown body nodes');
+  assert.ok(client.includes('text-align: right !important'), 'explicitly aligns marked Persian prose right');
   assert.ok(client.includes('isPersianMajority'), 'uses whole-text majority heuristic');
+  assert.ok(client.includes('ask_user_question'), 'recognizes question-choice tool content');
   assert.ok(!client.includes('[data-slot]'), 'does not target generic application UI');
   assert.ok(!client.includes('[role="dialog"]'), 'does not target dialogs');
   assert.ok(!client.includes('var msgSel'), 'does not set direction on whole chat containers');
   assert.ok(!client.includes('var uiSel'), 'does not scan generic UI controls');
-  assert.ok(client.includes('data-dsh-fa-dir'), 'marks only plugin-applied direction for cleanup');
+  assert.ok(client.includes('data-dsh-fa-dir'), 'marks plugin-applied direction for CSS and cleanup');
 });

@@ -101,8 +101,11 @@ pre, code, kbd, samp, .cm-editor, .monaco-editor, [data-code-block],
   text-align: center !important;
 }
 
-/* Refined spacing only for Persian chat prose */
-[data-component="chat-message"] :is(p, li, blockquote, h1, h2, h3, h4, h5, h6)[dir="rtl"] {
+/* Only explicitly detected Persian text gets RTL alignment; never the app shell. */
+[data-dsh-fa-dir="1"] {
+  direction: rtl !important;
+  text-align: right !important;
+  unicode-bidi: plaintext !important;
   line-height: 1.9 !important;
 }
 `;
@@ -182,25 +185,32 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
   }
 
   function autoDetectPersianDir() {
-    // Only assistant chat prose is auto-directed. Leave shell/UI layout,
-    // dialogs, buttons, settings, composer and question cards untouched.
-    var proseSel = '[data-component="chat-message"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th)';
+    // The older plugin targeted the app-wide markdown wrapper rather than a
+    // specific message attribute. Scan markdown blocks only within the actual
+    // conversation flow and exclude user messages, tools, code and math.
+    var proseSel = '[class*="_markdown_"] :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th), .markdown-body :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th)';
     var nodes = document.querySelectorAll(proseSel);
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i];
+      if (!n.closest('[class*="_markdown_"], .markdown-body')) continue;
+      if (n.closest('pre, code, .katex, .katex-display, math, [data-code-block]')) continue;
       if (hasCodeOrMath(n)) continue;
+      // Restrict to rendered assistant transcript area, not settings/help docs.
+      var flow = n.closest('[data-component="chat-message"], [class*="_message_"], [class*="_assistant_"]');
+      if (!flow || flow.closest('[data-component="user-message"], [data-role="user"], [data-message-role="user"]')) continue;
       applyAutoDir(n, (n.textContent || '').trim());
     }
 
-    // DSH asks user questions using a question call card. Only textual choices
-    // inside those cards follow the same rule; the card/container itself and
-    // all other app chrome retain their native direction and alignment.
-    var questionTextSel = '[data-component="user-question"] :is(p, li, label, button, [role="option"], [role="radio"], [role="checkbox"])';
-    var questionNodes = document.querySelectorAll(questionTextSel);
-    for (var j = 0; j < questionNodes.length; j++) {
-      var q = questionNodes[j];
-      if (hasCodeOrMath(q)) continue;
-      applyAutoDir(q, (q.textContent || '').trim());
+    // Scope question card choices conservatively by rendered tool/question card
+    // markers. Never set direction on card containers or app-level dialogs.
+    var questionRoots = document.querySelectorAll('[data-tool-name="ask_user_question"], [data-tool="ask_user_question"], [data-component="question-reply"]');
+    for (var r = 0; r < questionRoots.length; r++) {
+      var choices = questionRoots[r].querySelectorAll('label, button, [role="option"], [role="radio"], [role="checkbox"]');
+      for (var j = 0; j < choices.length; j++) {
+        var q = choices[j];
+        if (hasCodeOrMath(q)) continue;
+        applyAutoDir(q, (q.textContent || '').trim());
+      }
     }
   }
 
