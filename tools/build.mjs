@@ -154,33 +154,31 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
     return rtl > ltr;
   }
 
-  function isNativeDir(n) {
-    var d = n.getAttribute('dir');
-    return d === 'rtl' || d === 'ltr' || d === 'auto';
-  }
-
   function hasCodeOrMath(n) {
     return !!n.querySelector('pre, code, .katex, .katex-display, math, textarea, input, select');
   }
 
+  function restoreMarkedDir(n) {
+    var previous = n.getAttribute(MARK_ATTR);
+    if (previous === null) return;
+    n.removeAttribute(MARK_ATTR);
+    if (previous === '__none__') n.removeAttribute('dir');
+    else n.setAttribute('dir', previous);
+  }
+
   function applyAutoDir(n, text) {
-    if (isNativeDir(n)) return;
     if (!text) {
-      if (n.getAttribute(MARK_ATTR) === '1') {
-        n.removeAttribute(MARK_ATTR);
-        n.removeAttribute('dir');
-      }
+      restoreMarkedDir(n);
       return;
     }
     var rtl = isPersianMajority(text);
     if (rtl) {
-      if (n.getAttribute('dir') !== 'rtl' || n.getAttribute(MARK_ATTR) !== '1') {
-        n.setAttribute('dir', 'rtl');
-        n.setAttribute(MARK_ATTR, '1');
+      if (n.getAttribute(MARK_ATTR) === null) {
+        n.setAttribute(MARK_ATTR, n.hasAttribute('dir') ? n.getAttribute('dir') : '__none__');
       }
-    } else if (n.getAttribute(MARK_ATTR) === '1') {
-      n.removeAttribute(MARK_ATTR);
-      n.removeAttribute('dir');
+      if (n.getAttribute('dir') !== 'rtl') n.setAttribute('dir', 'rtl');
+    } else {
+      restoreMarkedDir(n);
     }
   }
 
@@ -195,9 +193,9 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
       if (!n.closest('[class*="_markdown_"], .markdown-body')) continue;
       if (n.closest('pre, code, .katex, .katex-display, math, [data-code-block]')) continue;
       if (hasCodeOrMath(n)) continue;
-      // Restrict to rendered assistant transcript area, not settings/help docs.
-      var flow = n.closest('[data-component="chat-message"], [class*="_message_"], [class*="_assistant_"]');
-      if (!flow || flow.closest('[data-component="user-message"], [data-role="user"], [data-message-role="user"]')) continue;
+      // Markdown blocks are the chat transcript surface in DSH. Do not mark
+      // message/card containers; only mark individual text blocks so the app
+      // shell, general UI, dialogs, settings and composer keep native layout.
       applyAutoDir(n, (n.textContent || '').trim());
     }
 
@@ -216,10 +214,7 @@ const clientJs = `// dsh-plugin-persian-vazirmatn: Persian Yekan Bakh Typography
 
   function clearMarkedDirs() {
     var marked = document.querySelectorAll('[' + MARK_ATTR + ']');
-    for (var i = 0; i < marked.length; i++) {
-      marked[i].removeAttribute(MARK_ATTR);
-      if (marked[i].getAttribute('dir') === 'rtl') marked[i].removeAttribute('dir');
-    }
+    for (var i = 0; i < marked.length; i++) restoreMarkedDir(marked[i]);
   }
 
   var observer = null;

@@ -11,7 +11,7 @@ const rootDir = path.resolve(__dirname, '..');
 test('package.json metadata and dsh config', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'dsh-plugin-persian-vazirmatn');
-  assert.equal(pkg.version, '1.1.2');
+  assert.equal(pkg.version, '1.1.3');
   assert.ok(pkg.exports['.']);
   assert.ok(pkg.exports['./client']);
   assert.ok(pkg.dsh.bundle.patch);
@@ -74,6 +74,9 @@ test('RTL detection stays scoped to chat prose and question choices only', () =>
   assert.ok(client.includes('text-align: right !important'), 'explicitly aligns marked Persian prose right');
   assert.ok(client.includes('isPersianMajority'), 'uses whole-text majority heuristic');
   assert.ok(client.includes('ask_user_question'), 'recognizes question-choice tool content');
+  assert.ok(!client.includes('if (!flow || flow.closest'), 'does not require guessed assistant wrapper classes');
+  assert.ok(!client.includes('isNativeDir'), 'Persian majority can override inherited/explicit LTR direction');
+  assert.ok(client.includes("n.setAttribute(MARK_ATTR, n.hasAttribute('dir') ? n.getAttribute('dir') : '__none__')"), 'preserves existing direction for cleanup');
   assert.ok(!client.includes('[data-slot]'), 'does not target generic application UI');
   assert.ok(!client.includes('[role="dialog"]'), 'does not target dialogs');
   assert.ok(!client.includes('var msgSel'), 'does not set direction on whole chat containers');
